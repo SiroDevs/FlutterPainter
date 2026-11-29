@@ -84,7 +84,8 @@ void main() {
     });
 
     test('a face corner picks a corner view between three faces', () {
-      final cell = geometry.cellAt(geometry.project(const Point3(0.9, 0.9, -1)));
+      final corner = geometry.project(const Point3(0.9, 0.9, -1));
+      final cell = geometry.cellAt(corner);
       expect(cell, (side: ViewSide.front, across: 1, down: 1));
       expectRowClose(geometry.lookFrom(cell!), const Point3(1, 1, -1));
     });

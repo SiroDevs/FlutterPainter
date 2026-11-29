@@ -10,8 +10,8 @@ import '../../../../../core/utils/l10n_ext.dart';
 import '../../../../../domain/models/model3d/view_side.dart';
 import '../../../../../domain/services/projection/camera/camera_angles.dart';
 import '../../../bloc/editor_bloc.dart';
+import '../overlay_style.dart';
 import 'view_cube.dart';
-import 'view_cube_style.dart';
 
 /// The navigation widgets over the live 3D view: the view cube, a button for
 /// the isometric view and a button that frames the selection.
@@ -81,15 +81,24 @@ class _ViewButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    icon: Icon(icon, size: 18),
-    tooltip: tooltip,
-    onPressed: onPressed,
-    visualDensity: VisualDensity.compact,
-    style: IconButton.styleFrom(
-      shape: const RoundedRectangleBorder(),
-      foregroundColor: kCubeLabelColor,
-      backgroundColor: kCubeFaceColor,
-    ),
-  ).padding(horizontal: 2);
+  Widget build(BuildContext context) =>
+      Material(
+        type: MaterialType.transparency,
+        child: IconButton(
+          icon: Icon(icon, size: 18),
+          tooltip: tooltip,
+          onPressed: onPressed,
+          visualDensity: VisualDensity.compact,
+          style: IconButton.styleFrom(
+            shape: const RoundedRectangleBorder(
+              borderRadius: kOverlayBorderRadius,
+            ),
+            foregroundColor: kOverlayLabelColor,
+          ),
+        ),
+      ).decorated(
+        gradient: kOverlayGradient,
+        borderRadius: kOverlayBorderRadius,
+        boxShadow: kOverlayShadows,
+      ).padding(horizontal: 2);
 }

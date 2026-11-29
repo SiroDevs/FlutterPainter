@@ -1,5 +1,5 @@
 // Dart imports:
-import 'dart:ui';
+import 'dart:ui' hide Gradient, TextStyle;
 
 // Flutter imports:
 import 'package:flutter/painting.dart';
@@ -12,6 +12,8 @@ import '../../models/gesture_state.dart';
 import '../../models/gizmo_part.dart';
 import 'gizmo_colors.dart';
 import 'live_readout.dart';
+import 'overlay_style.dart';
+import 'rounded_polygon.dart';
 import 'stroke_paint.dart';
 
 const double _arrowHeadPixels = 11;
@@ -125,10 +127,20 @@ void _paintSquare(
   double zoom,
 ) {
   final color = axisColor(square.plane.normal);
-  final outline = Path()..addPolygon(square.corners, true);
+  final outline = roundedPolygon(square.corners, kOverlayRadius / zoom);
+  final strength = lit ? 0.75 : 0.4;
+  canvas.drawPath(
+    outline.shift(kOverlayShadowOffset / zoom),
+    overlayShadowPaint(zoom, strength: alpha * 0.6),
+  );
   canvas.drawPath(
     outline,
-    Paint()..color = color.withValues(alpha: alpha * (lit ? 0.6 : 0.28)),
+    gradientPaint(
+      square.corners[0],
+      square.corners[2],
+      color.withValues(alpha: alpha * strength),
+      color.withValues(alpha: alpha * strength * 0.35),
+    ),
   );
   final edge = color.withValues(alpha: alpha);
   canvas.drawPath(outline, strokePaint(edge, 1 / zoom));
@@ -149,14 +161,32 @@ void _paintArrow(
   final side = Offset(-unit.dy, unit.dx);
   final head = _arrowHeadPixels / zoom;
   final base = arrow.tip - unit * head;
-  canvas.drawLine(origin, base, strokePaint(color, (lit ? 3.5 : 2) / zoom));
+  final width = (lit ? 3.5 : 2) / zoom;
+  final tip = Path()
+    ..moveTo(arrow.tip.dx, arrow.tip.dy)
+    ..lineTo(base.dx + side.dx * head * 0.4, base.dy + side.dy * head * 0.4)
+    ..lineTo(base.dx - side.dx * head * 0.4, base.dy - side.dy * head * 0.4)
+    ..close();
+  final shift = kOverlayShadowOffset / zoom;
+  final shadow = overlayShadowPaint(zoom, strength: alpha * 0.6);
+  canvas.drawLine(
+    origin + shift,
+    base + shift,
+    overlayShadowPaint(zoom, strength: alpha * 0.6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width,
+  );
+  canvas.drawPath(tip.shift(shift), shadow);
+  canvas.drawLine(
+    origin,
+    base,
+    gradientPaint(origin, base, color.withValues(alpha: alpha * 0.4), color)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = width,
+  );
   canvas.drawPath(
-    Path()
-      ..moveTo(arrow.tip.dx, arrow.tip.dy)
-      ..lineTo(base.dx + side.dx * head * 0.4, base.dy + side.dy * head * 0.4)
-      ..lineTo(base.dx - side.dx * head * 0.4, base.dy - side.dy * head * 0.4)
-      ..close(),
-    Paint()..color = color,
+    tip,
+    gradientPaint(arrow.tip, base, color, color.withValues(alpha: alpha * 0.6)),
   );
   _paintLetter(canvas, arrow, unit, color, zoom);
 }
@@ -171,7 +201,11 @@ void _paintLetter(
   final letter = TextPainter(
     text: TextSpan(
       text: arrow.axis.name.toUpperCase(),
-      style: TextStyle(color: color, fontSize: 11 / zoom),
+      style: overlayTextStyle(
+        color: color,
+        fontSize: 11 / zoom,
+        fontWeight: FontWeight.w700,
+      ),
     ),
     textDirection: TextDirection.ltr,
   )..layout();

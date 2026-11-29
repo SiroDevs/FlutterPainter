@@ -1,15 +1,15 @@
 // Dart imports:
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' hide Gradient, TextStyle;
 
 // Flutter imports:
 import 'package:flutter/painting.dart';
 
 // Project imports:
-import '../../../../core/theme/theme_colors.dart';
 import '../../../../domain/models/model3d/world_axis.dart';
 import '../../bloc/editor_bloc.dart';
 import '../../models/gesture_state.dart';
+import 'overlay_style.dart';
 
 const double _fontPixels = 11;
 const double _paddingPixels = 4;
@@ -38,8 +38,8 @@ void paintLiveReadout(Canvas canvas, EditorState state, Offset origin) {
   final label = TextPainter(
     text: TextSpan(
       text: text,
-      style: TextStyle(
-        color: const Color(0xFFFFFFFF),
+      style: overlayTextStyle(
+        color: kOverlayLabelColor,
         fontSize: _fontPixels / zoom,
       ),
     ),
@@ -47,14 +47,22 @@ void paintLiveReadout(Canvas canvas, EditorState state, Offset origin) {
   )..layout();
   final corner = origin + _cornerPixels / zoom;
   final padding = _paddingPixels / zoom;
-  canvas.drawRect(
+  final plate = RRect.fromRectAndRadius(
     Rect.fromLTWH(
       corner.dx - padding,
       corner.dy - padding,
       label.width + padding * 2,
       label.height + padding * 2,
     ),
-    Paint()..color = ThemeColors.workspace.withValues(alpha: 0.85),
+    Radius.circular(kOverlayRadius / zoom),
+  );
+  canvas.drawRRect(
+    plate.shift(kOverlayShadowOffset / zoom),
+    overlayShadowPaint(zoom),
+  );
+  canvas.drawRRect(
+    plate,
+    overlayFacePaint(plate.outerRect.topCenter, plate.outerRect.bottomCenter),
   );
   label.paint(canvas, corner);
 }
