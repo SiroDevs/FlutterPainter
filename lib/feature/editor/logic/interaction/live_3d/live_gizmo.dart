@@ -1,63 +1,82 @@
 // Dart imports:
-import 'dart:math' as math;
 import 'dart:ui';
 
 // Project imports:
-import '../../../../../domain/services/projection/parts/exports.dart';
-import '../../../../../domain/services/projection/model/exports.dart';
+import '../../../../../domain/services/geometry/shape_geometry.dart';
 import '../../../bloc/editor_bloc.dart';
-import '../../drawing/operations/exports.dart';
+import '../../../models/gizmo_part.dart';
+import 'gizmo_layout.dart';
+import 'live_frame.dart';
 
-/// The X, Y and Z arrows shown on the selection in the live 3D view.
+/// The gizmo shown on the selection in the live 3D view: arrows that move
+/// along an axis, squares that move across a plane and rings that turn.
 abstract class LiveGizmo {
   LiveGizmo._();
 
-  static const double lengthPixels = 70;
+  static const double lengthPixels = 80;
   static const double reachPixels = 8;
 
-  // Where the middle of the selection is on screen.
-  static Offset? centre(EditorState state) {
+  /// The gizmo of the current selection, or null with nothing selected.
+  static GizmoLayout? layout(EditorState state) {
     final camera = state.camera;
-    final chosen = state.validSelectedIndices.toSet();
-    if (camera == null || chosen.isEmpty) return null;
-    Rect? covered;
-    for (final item in projectLayerSourced(state.layer, camera)) {
-      if (!chosen.contains(item.source) || item.shape.points.isEmpty) continue;
-      final box = item.shape.bounds;
-      covered = covered == null ? box : covered.expandToInclude(box);
-    }
-    return covered?.center;
+    final frame = LiveFrame.of(state);
+    if (camera == null || frame == null) return null;
+    return GizmoLayout.of(frame, camera, lengthPixels / state.view.zoom);
   }
 
-  static List<AxisHandle> handles(EditorState state) {
-    final camera = state.camera;
-    final origin = centre(state);
-    if (camera == null || origin == null) return const [];
-    return axisHandles(camera, origin, lengthPixels / state.view.zoom);
+  /// The piece under [point]. Arrows win over squares, squares over rings.
+  static GizmoPart? partAt(EditorState state, Offset point) {
+    final gizmo = layout(state);
+    if (gizmo == null) return null;
+    final reach = reachPixels / state.view.zoom;
+    return _arrowAt(gizmo, point, reach) ??
+        _planeAt(gizmo, point) ??
+        _ringAt(gizmo, point, reach);
   }
 
-  // The arrow under [point], if any.
-  static AxisHandle? handleAt(EditorState state, Offset point) {
-    var reach = reachPixels / state.view.zoom;
-    AxisHandle? nearest;
-    for (final handle in handles(state)) {
-      if (!handle.usable) continue;
-      final distance = _distanceToArrow(point, handle.origin, handle.tip);
-      if (distance <= reach) {
-        nearest = handle;
-        reach = distance;
-      }
+  static GizmoPart? _arrowAt(GizmoLayout gizmo, Offset point, double reach) {
+    GizmoPart? nearest;
+    var closest = reach;
+    for (final arrow in gizmo.arrows) {
+      if (!arrow.usable) continue;
+      final distance = segmentDistance(point, arrow.start, arrow.tip);
+      if (distance > closest) continue;
+      nearest = GizmoPart.moveOf(arrow.axis);
+      closest = distance;
     }
     return nearest;
   }
 
-  static double _distanceToArrow(Offset point, Offset start, Offset end) {
-    final line = end - start;
-    final length = line.distanceSquared;
-    if (length == 0) return (point - start).distance;
-    final along = ((point - start).dx * line.dx + (point - start).dy * line.dy) /
-        length;
-    final closest = start + line * math.min(1.0, math.max(0.0, along));
-    return (point - closest).distance;
+  static GizmoPart? _planeAt(GizmoLayout gizmo, Offset point) {
+    for (final square in gizmo.planes) {
+      final outline = Path()..addPolygon(square.corners, true);
+      if (square.usable && outline.contains(point)) {
+        return GizmoPart.planeOf(square.plane);
+      }
+    }
+    return null;
+  }
+
+  // Only the half of a ring facing the viewer can be grabbed.
+  static GizmoPart? _ringAt(GizmoLayout gizmo, Offset point, double reach) {
+    GizmoPart? nearest;
+    var closest = reach;
+    for (final ring in gizmo.rings) {
+      if (!ring.usable) continue;
+      final count = ring.points.length;
+      for (var index = 0; index < count; index++) {
+        final next = (index + 1) % count;
+        if (!ring.facing[index] || !ring.facing[next]) continue;
+        final distance = segmentDistance(
+          point,
+          ring.points[index],
+          ring.points[next],
+        );
+        if (distance > closest) continue;
+        nearest = GizmoPart.spinOf(ring.axis);
+        closest = distance;
+      }
+    }
+    return nearest;
   }
 }

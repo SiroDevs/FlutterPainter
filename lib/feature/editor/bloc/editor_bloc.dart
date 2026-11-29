@@ -27,6 +27,7 @@ import '../../../domain/services/code_import/quick_code/exports.dart';
 import '../logic/exports.dart';
 import '../models/editor_seed.dart';
 import '../models/gesture_state.dart';
+import '../models/gizmo_part.dart';
 import '../models/style_settings.dart';
 import '../models/view_settings.dart';
 

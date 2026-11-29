@@ -86,7 +86,7 @@ List<SourcedShape> _project(
   for (final entry in groups.entries) {
     if (!include(entry.key)) continue;
     final members = [for (final index in entry.value) layer.shapes[index]];
-    final bounds = _boundsOf(members);
+    final bounds = boundsOfShapes(members);
     final moved = movement(entry.key, bounds);
     final posed = camera.forPart(moved);
     parts.add((
@@ -111,7 +111,8 @@ List<SourcedShape> _project(
   return [for (final part in parts) ...part.shapes];
 }
 
-Rect _boundsOf(List<Shape> shapes) {
+/// The box around all of [shapes] as drawn.
+Rect boundsOfShapes(List<Shape> shapes) {
   var bounds = shapes.first.bounds;
   for (final shape in shapes.skip(1)) {
     bounds = bounds.expandToInclude(shape.bounds);

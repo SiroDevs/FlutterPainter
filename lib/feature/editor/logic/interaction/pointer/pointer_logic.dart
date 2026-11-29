@@ -18,7 +18,9 @@ abstract class PointerLogic {
 
   static EditorState pressed(EditorState s, PointerPressed e) {
     final next = s.copyWith(cursor: e.point);
-    if (s.liveMode) return Live3dLogic.pressed(next, e.point, alt: e.alt);
+    if (s.liveMode) {
+      return Live3dLogic.pressed(next, e.point, alt: e.alt, shift: e.shift);
+    }
     // Editing is paused while a saved view is previewed.
     if (s.previewAngle != null) return next;
     switch (s.tool) {
@@ -64,7 +66,8 @@ abstract class PointerLogic {
       case GestureMode.moveX:
       case GestureMode.moveY:
       case GestureMode.moveZ:
-        return Live3dLogic.moved(next, e.point);
+      case GestureMode.spin:
+        return Live3dLogic.moved(next, e.point, e.pixels);
       case GestureMode.none:
         return next;
     }
@@ -89,12 +92,16 @@ abstract class PointerLogic {
       case GestureMode.moveX:
       case GestureMode.moveY:
       case GestureMode.moveZ:
+      case GestureMode.spin:
         return Live3dLogic.released(s);
       case GestureMode.none:
         return s;
     }
   }
 
-  static EditorState hovered(EditorState s, Offset p) =>
-      DrawLogic.hovered(s.copyWith(cursor: p), p);
+  static EditorState hovered(EditorState s, Offset p) {
+    final next = s.copyWith(cursor: p);
+    if (s.liveMode) return Live3dLogic.hovered(next, p);
+    return DrawLogic.hovered(next, p);
+  }
 }

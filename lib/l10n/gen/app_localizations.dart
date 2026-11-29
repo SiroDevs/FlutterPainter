@@ -2562,6 +2562,36 @@ abstract class AppLocalizations {
   /// **'Front'**
   String get model3dViewFront;
 
+  /// No description provided for @model3dViewBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get model3dViewBack;
+
+  /// No description provided for @model3dViewTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get model3dViewTop;
+
+  /// No description provided for @model3dViewBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get model3dViewBottom;
+
+  /// No description provided for @model3dIsometric.
+  ///
+  /// In en, this message translates to:
+  /// **'Isometric view (Home)'**
+  String get model3dIsometric;
+
+  /// No description provided for @model3dFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame selection (F)'**
+  String get model3dFrame;
+
   /// No description provided for @model3dFold.
   ///
   /// In en, this message translates to:
@@ -2609,6 +2639,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag empty space to turn the view. Drag a shape to slide it across the drawing, or hold Alt to tilt it. Drag an arrow to move it along X, Y or Z.'**
   String get model3dLiveNote;
+
+  /// No description provided for @model3dLiveNavNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag empty space to orbit around the selection. The wheel zooms, the middle mouse button pans and Shift with it orbits. Click the cube for a standard view, or use numpad 1, 3 and 7 (Ctrl for the opposite side). Squares on the gizmo move across a plane and rings turn the shape.'**
+  String get model3dLiveNavNote;
 
   /// No description provided for @model3dLiveSave.
   ///

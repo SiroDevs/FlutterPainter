@@ -98,25 +98,14 @@ abstract class SelectionTransformLogic {
       case GestureMode.draw:
       case GestureMode.imageMove:
       case GestureMode.imageScale:
-        return state;
       case GestureMode.orbit:
-        // TODO: Handle this case.
-        throw UnimplementedError();
       case GestureMode.tilt:
-        // TODO: Handle this case.
-        throw UnimplementedError();
       case GestureMode.plane:
-        // TODO: Handle this case.
-        throw UnimplementedError();
       case GestureMode.moveX:
-        // TODO: Handle this case.
-        throw UnimplementedError();
       case GestureMode.moveY:
-        // TODO: Handle this case.
-        throw UnimplementedError();
       case GestureMode.moveZ:
-        // TODO: Handle this case.
-        throw UnimplementedError();
+      case GestureMode.spin:
+        return state;
     }
   }
 

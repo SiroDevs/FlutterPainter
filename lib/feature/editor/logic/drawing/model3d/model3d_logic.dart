@@ -86,7 +86,9 @@ abstract class Model3dLogic {
 
   // Turns the live camera on at [camera], or off with null.
   static EditorState live(EditorState s, ViewAngle? camera) {
-    if (camera == null) return s.copyWith(camera: null);
+    if (camera == null) {
+      return s.copyWith(camera: null, gizmoHover: null);
+    }
     if (s.layer.model == null) return s;
     return s.copyWith(camera: camera, previewView: null, workPart: null);
   }

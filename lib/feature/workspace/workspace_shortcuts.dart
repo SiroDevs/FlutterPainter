@@ -16,6 +16,7 @@ import '../settings/widgets/settings_dialog.dart';
 import 'clipboard/project_transfer_clipboard.dart';
 import 'cubit/workspace_cubit.dart';
 import 'flows/tab_flows.dart';
+import 'live_view_keys.dart';
 
 /// Shortcuts available while the workspace has keyboard focus.
 class WorkspaceShortcuts {
@@ -39,6 +40,13 @@ class WorkspaceShortcuts {
     final key = event.logicalKey;
     final primary = keyboard.isControlPressed || keyboard.isMetaPressed;
     if (primary && keyboard.isAltPressed) return KeyEventResult.ignored;
+
+    final editor = workspace.current;
+    if (editor.state.liveMode &&
+        !keyboard.isAltPressed &&
+        LiveViewKeys.handle(editor, key, opposite: primary)) {
+      return KeyEventResult.handled;
+    }
 
     if (primary) return _handlePrimaryKey(key, keyboard.isShiftPressed);
     if (keyboard.isAltPressed ||

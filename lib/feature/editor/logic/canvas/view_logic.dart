@@ -37,15 +37,24 @@ abstract class ViewLogic {
   /// the fit is deferred until it is.
   static ViewSettings fitted(ViewSettings v, Drawing d, {bool force = false}) {
     if (v.viewport.isEmpty) return force ? v.copyWith(needsFit: true) : v;
+    return fitRect(v, Rect.fromLTWH(0, 0, d.width, d.height));
+  }
+
+  /// Centres [target] (design units) at the largest zoom that shows all of it.
+  static ViewSettings fitRect(ViewSettings v, Rect target) {
+    if (v.viewport.isEmpty || target.isEmpty) return v;
     final zoom = math
-        .min((v.viewport.width - 60) / d.width, (v.viewport.height - 60) / d.height)
+        .min(
+          (v.viewport.width - 60) / target.width,
+          (v.viewport.height - 60) / target.height,
+        )
         .clamp(0.5, 60.0)
         .toDouble();
     return v.copyWith(
       zoom: zoom,
       pan: Offset(
-        (v.viewport.width - d.width * zoom) / 2,
-        (v.viewport.height - d.height * zoom) / 2,
+        v.viewport.width / 2 - target.center.dx * zoom,
+        v.viewport.height / 2 - target.center.dy * zoom,
       ),
       needsFit: false,
     );

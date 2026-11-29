@@ -1,112 +1,152 @@
 // Dart imports:
-import 'dart:math' as math;
 import 'dart:ui';
 
 // Project imports:
-import '../../../../../domain/models/model3d/space_range.dart';
 import '../../../../../domain/models/model3d/world_axis.dart';
-import '../../../../../domain/models/shapes/shape.dart';
 import '../../../../../domain/services/geometry/shape_geometry.dart';
-import '../../../../../domain/services/projection/parts/exports.dart';
 import '../../../../../domain/services/projection/model/exports.dart';
 import '../../../bloc/editor_bloc.dart';
 import '../../../models/gesture_state.dart';
+import '../../../models/gizmo_part.dart';
 import '../../drawing/operations/exports.dart';
-import 'exports.dart';
+import 'live_camera_logic.dart';
+import 'live_gesture.dart';
+import 'live_gizmo.dart';
+import 'live_move_logic.dart';
+import 'live_spin_logic.dart';
 
-/// Pointer gestures of the live 3D camera. Empty space turns the view; an
-/// arrow moves the selection along X, Y or Z; a shape slides across the
-/// drawing, or tilts with alt.
+/// Pointer gestures of the live 3D view. Dragging empty space orbits around
+/// the selection. The gizmo moves along axes, across planes and turns around
+/// rings. Dragging a shape slides it across the plane facing the camera, or
+/// turns it freely with Alt. Shift-click adds to the selection.
 abstract class Live3dLogic {
   Live3dLogic._();
 
-  static const double _radiansPerPixel = 0.005;
-  static const double _viewLimit = math.pi;
-  static const double _tiltLimit = math.pi;
   static const double _hitReach = 4;
-  static const double _minAxisReach = 0.02;
-  static const double _minPlaneReach = 0.1;
-  static const double _moveStep = 0.5;
+  static const double _clickPixels = 4;
 
   static EditorState pressed(
     EditorState state,
     Offset point, {
     required bool alt,
+    required bool shift,
   }) {
-    final handle = LiveGizmo.handleAt(state, point);
-    if (handle != null) {
+    final part = LiveGizmo.partAt(state, point);
+    if (part != null) {
       return state.copyWith(
-        gesture: _start(
+        gesture: startLiveGesture(
           state,
-          _modeOf(handle.axis),
+          _modeOf(part),
           point,
           state.validSelectedIndices,
+          handle: part.plane?.index ?? part.axis?.index ?? -1,
         ),
       );
     }
     final hit = _sourceAt(state, point);
     if (hit == null) {
-      final cleared = state.selectIndices(const []);
-      return cleared.copyWith(
-        gesture: _start(cleared, GestureMode.orbit, point, const []),
+      return state.copyWith(
+        gesture: startLiveGesture(state, GestureMode.orbit, point, const []),
       );
     }
-    final shapes = state.layer.shapes;
-    final selected = state.validSelectedIndices.contains(hit)
-        ? state
-        : state.selectIndices([
-            for (final index in groupedShapeIndices(shapes, hit))
-              if (shapes[index].visible) index,
-          ], primary: hit);
+    final selected = _select(state, hit, shift: shift);
+    if (shift) return selected;
     return selected.copyWith(
-      gesture: _start(
+      gesture: startLiveGesture(
         selected,
         alt ? GestureMode.tilt : GestureMode.plane,
         point,
         selected.validSelectedIndices,
+        handle: LiveMoveLogic.facingPlane(selected).index,
       ),
     );
   }
 
-  static EditorState moved(EditorState state, Offset point) {
+  static EditorState moved(EditorState state, Offset point, Offset pixels) {
     final gesture = state.gesture;
     final drag = point - gesture.origin;
     final next = switch (gesture.mode) {
-      GestureMode.orbit => _orbit(state, point - gesture.last),
-      GestureMode.plane => _slide(state, drag),
-      GestureMode.tilt => _tilt(state, drag),
-      GestureMode.moveX => _along(state, drag, WorldAxis.x),
-      GestureMode.moveY => _along(state, drag, WorldAxis.y),
-      GestureMode.moveZ => _along(state, drag, WorldAxis.z),
+      GestureMode.orbit => _orbited(state, pixels),
+      GestureMode.plane => LiveMoveLogic.across(
+        state,
+        drag,
+        WorldPlane.values[gesture.handle],
+      ),
+      GestureMode.tilt => LiveSpinLogic.free(state, drag),
+      GestureMode.spin => LiveSpinLogic.around(
+        state,
+        point,
+        WorldAxis.values[gesture.handle],
+      ),
+      GestureMode.moveX => LiveMoveLogic.along(state, drag, WorldAxis.x),
+      GestureMode.moveY => LiveMoveLogic.along(state, drag, WorldAxis.y),
+      GestureMode.moveZ => LiveMoveLogic.along(state, drag, WorldAxis.z),
       _ => state,
     };
     return next.copyWith(gesture: next.gesture.copyWith(last: point));
   }
 
   static EditorState released(EditorState state) {
-    final editedShapes = state.gesture.mode != GestureMode.orbit;
+    final gesture = state.gesture;
+    if (gesture.mode != GestureMode.orbit) return state.endGesture().commit();
+    final travelled = gesture.amounts.isEmpty ? 0.0 : gesture.amounts.first;
     final ended = state.endGesture();
-    return editedShapes ? ended.commit() : ended;
+    return travelled < _clickPixels ? ended.selectIndices(const []) : ended;
   }
 
-  static GestureMode _modeOf(WorldAxis axis) => switch (axis) {
-    WorldAxis.x => GestureMode.moveX,
-    WorldAxis.y => GestureMode.moveY,
-    WorldAxis.z => GestureMode.moveZ,
+  static EditorState hovered(EditorState state, Offset point) {
+    final part = LiveGizmo.partAt(state, point);
+    return part == state.gizmoHover ? state : state.copyWith(gizmoHover: part);
+  }
+
+  // Orbiting keeps how far the pointer travelled, so a click can be told apart
+  // from a drag when the button is released.
+  static EditorState _orbited(EditorState state, Offset pixels) {
+    final travelled = state.gesture.amounts.isEmpty
+        ? 0.0
+        : state.gesture.amounts.first;
+    final turned = LiveCameraLogic.orbit(state, pixels);
+    return turned.copyWith(
+      gesture: turned.gesture.copyWith(amounts: [travelled + pixels.distance]),
+    );
+  }
+
+  static GestureMode _modeOf(GizmoPart part) => switch (part) {
+    GizmoPart.moveX => GestureMode.moveX,
+    GizmoPart.moveY => GestureMode.moveY,
+    GizmoPart.moveZ => GestureMode.moveZ,
+    GizmoPart.planeXY ||
+    GizmoPart.planeXZ ||
+    GizmoPart.planeYZ => GestureMode.plane,
+    GizmoPart.spinX || GizmoPart.spinY || GizmoPart.spinZ => GestureMode.spin,
   };
 
-  static GestureState _start(
+  // Shift toggles the shape's whole group; otherwise a shape outside the
+  // selection replaces it.
+  static EditorState _select(
     EditorState state,
-    GestureMode mode,
-    Offset point,
-    List<int> indices,
-  ) => state.gesture.copyWith(
-    mode: mode,
-    origin: point,
-    last: point,
-    startIndices: indices,
-    startShapes: [for (final index in indices) state.layer.shapes[index]],
-  );
+    int hit, {
+    required bool shift,
+  }) {
+    final shapes = state.layer.shapes;
+    final group = [
+      for (final index in groupedShapeIndices(shapes, hit))
+        if (shapes[index].visible) index,
+    ];
+    final current = state.validSelectedIndices;
+    if (!shift) {
+      return current.contains(hit)
+          ? state
+          : state.selectIndices(group, primary: hit);
+    }
+    final included = group.every(current.contains);
+    return included
+        ? state.selectIndices([
+            for (final index in current)
+              if (!group.contains(index)) index,
+          ])
+        : state.selectIndices([...current, ...group], primary: hit);
+  }
 
   static int? _sourceAt(EditorState state, Offset point) {
     final camera = state.camera;
@@ -118,84 +158,4 @@ abstract class Live3dLogic {
     }
     return null;
   }
-
-  static EditorState _orbit(EditorState state, Offset delta) {
-    final camera = state.camera;
-    if (camera == null) return state;
-    final turn = delta * (state.view.zoom * _radiansPerPixel);
-    return state.copyWith(
-      camera: camera.copyWith(
-        yaw: _limited(camera.yaw - turn.dx, _viewLimit),
-        pitch: _limited(camera.pitch + turn.dy, _viewLimit),
-      ),
-    );
-  }
-
-  // Moves the shapes along one axis, as far as the pointer follows it.
-  static EditorState _along(EditorState state, Offset drag, WorldAxis axis) {
-    final camera = state.camera;
-    if (camera == null) return state;
-    final onScreen = axisOnScreen(camera, axis);
-    final reach = onScreen.distanceSquared;
-    if (reach < _minAxisReach) return state;
-    var change = (drag.dx * onScreen.dx + drag.dy * onScreen.dy) / reach;
-    if (state.view.snap) change = (change / _moveStep).round() * _moveStep;
-    return _restart(
-      state,
-      (start) => switch (axis) {
-        WorldAxis.x => _shifted(start, Offset(change, 0)),
-        WorldAxis.y => _shifted(start, Offset(0, change)),
-        WorldAxis.z => start.copyWith(
-          z: _limited(start.z + change, kZRange),
-        ),
-      },
-    );
-  }
-
-  // Moves the shapes across the drawing, following the pointer.
-  static EditorState _slide(EditorState state, Offset drag) {
-    final camera = state.camera;
-    if (camera == null) return state;
-    final facing = math.cos(camera.yaw) * camera.scale;
-    if (facing.abs() < _minPlaneReach) return state;
-    var shift = Offset(
-      drag.dx / facing,
-      (math.cos(camera.yaw) * drag.dy -
-              math.sin(camera.yaw) * math.sin(camera.pitch) * drag.dx) /
-          (facing * math.cos(camera.pitch)),
-    );
-    if (!shift.dx.isFinite || !shift.dy.isFinite) return state;
-    if (state.view.snap) shift = state.snapped(shift);
-    return _restart(state, (start) => _shifted(start, shift));
-  }
-
-  static EditorState _tilt(EditorState state, Offset drag) {
-    final turn = drag * (state.view.zoom * _radiansPerPixel);
-    return _restart(
-      state,
-      (start) => start.copyWith(
-        tilt: start.tilt.copyWith(
-          yaw: _limited(start.tilt.yaw - turn.dx, _tiltLimit),
-          pitch: _limited(start.tilt.pitch + turn.dy, _tiltLimit),
-        ),
-      ),
-    );
-  }
-
-  static Shape _shifted(Shape shape, Offset shift) =>
-      shape.copyWith(points: [for (final vertex in shape.points) vertex + shift]);
-
-  // Rebuilds each gesture shape from how it was when the drag began.
-  static EditorState _restart(
-    EditorState state,
-    Shape Function(Shape start) change,
-  ) => state.withShapeChanges({
-    for (var item = 0; item < state.gesture.startIndices.length; item++)
-      state.gesture.startIndices[item]: change(
-        state.gesture.startShapes[item],
-      ),
-  });
-
-  static double _limited(double value, double limit) =>
-      value.clamp(-limit, limit).toDouble();
 }

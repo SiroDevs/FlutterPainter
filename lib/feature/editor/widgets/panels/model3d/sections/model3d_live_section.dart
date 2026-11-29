@@ -55,6 +55,11 @@ class Model3dLiveSection extends StatelessWidget {
             context.l10n.model3dLiveNote,
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          const SizedBox(height: 6),
+          Text(
+            context.l10n.model3dLiveNavNote,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           TextButton(
             onPressed: () => _saveView(context, live),
             child: Text(context.l10n.model3dLiveSave),

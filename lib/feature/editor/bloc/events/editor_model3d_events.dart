@@ -50,6 +50,27 @@ class LiveCameraChanged extends EditorEvent {
   final ViewAngle? camera;
 }
 
+/// Orbits the live camera by a pointer movement of [pixels] around the
+/// selection.
+class LiveCameraOrbited extends EditorEvent {
+  const LiveCameraOrbited(this.pixels);
+
+  final Offset pixels;
+}
+
+/// Sets the live camera angles, keeping the orbit target where it is.
+class LiveCameraTurned extends EditorEvent {
+  const LiveCameraTurned(this.yaw, this.pitch);
+
+  final double yaw;
+  final double pitch;
+}
+
+/// Zooms and pans the live view to fit the selection, or everything.
+class LiveFramed extends EditorEvent {
+  const LiveFramed();
+}
+
 /// Changes the cross-section of every selected shape.
 class ShapeSectionChanged extends EditorEvent {
   const ShapeSectionChanged(this.change);
@@ -117,6 +138,11 @@ extension _EditorModel3dRegistrations on EditorBloc {
       (s, e) => Model3dLogic.preview(s, e.viewIndex),
     );
     _reduce<LiveCameraChanged>((s, e) => Model3dLogic.live(s, e.camera));
+    _reduce<LiveCameraOrbited>((s, e) => LiveCameraLogic.orbit(s, e.pixels));
+    _reduce<LiveCameraTurned>(
+      (s, e) => LiveCameraLogic.turnTo(s, yaw: e.yaw, pitch: e.pitch),
+    );
+    _reduce<LiveFramed>((s, e) => LiveCameraLogic.frame(s));
     _reduce<ShapeSectionChanged>(
       (s, e) => Shape3dLogic.setSection(s, e.change),
     );

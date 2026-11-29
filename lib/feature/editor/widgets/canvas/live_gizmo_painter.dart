@@ -6,73 +6,175 @@ import 'package:flutter/painting.dart';
 
 // Project imports:
 import '../../../../domain/models/model3d/world_axis.dart';
-import '../../../../domain/services/projection/parts/exports.dart';
 import '../../bloc/editor_bloc.dart';
 import '../../logic/interaction/live_3d/exports.dart';
+import '../../models/gesture_state.dart';
+import '../../models/gizmo_part.dart';
+import 'gizmo_colors.dart';
+import 'live_readout.dart';
+import 'stroke_paint.dart';
 
-const Color _xColor = Color(0xFFE5484D);
-const Color _yColor = Color(0xFF30A46C);
-const Color _zColor = Color(0xFF3E63DD);
+const double _arrowHeadPixels = 11;
+const double _guidePixels = 4000;
+const double _unusableAlpha = 0.3;
+const double _otherAlpha = 0.35;
+const double _backAlpha = 0.25;
 
-/// Draws the X, Y and Z arrows of the selection in the live 3D view.
+/// Draws the gizmo of the selection in the live 3D view: ring, square and
+/// arrow pieces, far to near, with the piece under the pointer lit up.
 void paintLiveGizmo(Canvas canvas, EditorState state) {
+  final layout = LiveGizmo.layout(state);
+  if (layout == null) return;
   final zoom = state.view.zoom;
-  for (final handle in LiveGizmo.handles(state)) {
-    final color = _colorOf(handle.axis);
-    final fill = handle.usable ? color : color.withValues(alpha: 0.35);
-    final direction = handle.tip - handle.origin;
-    canvas.drawLine(
-      handle.origin,
-      handle.tip,
-      Paint()
-        ..color = fill
-        ..strokeWidth = 2 / zoom,
-    );
-    if (direction.distance < 1e-6) continue;
-    final unit = direction / direction.distance;
-    final side = Offset(-unit.dy, unit.dx);
-    final head = 8 / zoom;
-    canvas.drawPath(
-      Path()
-        ..moveTo(handle.tip.dx, handle.tip.dy)
-        ..lineTo(
-          handle.tip.dx - unit.dx * head + side.dx * head * 0.45,
-          handle.tip.dy - unit.dy * head + side.dy * head * 0.45,
-        )
-        ..lineTo(
-          handle.tip.dx - unit.dx * head - side.dx * head * 0.45,
-          handle.tip.dy - unit.dy * head - side.dy * head * 0.45,
-        )
-        ..close(),
-      Paint()..color = fill,
-    );
-    _paintLetter(canvas, handle, unit, fill, zoom);
+  final grabbed = _grabbed(state.gesture);
+  final lit = grabbed ?? state.gizmoHover;
+  double alphaOf(GizmoPart part, bool usable) {
+    if (!usable) return _unusableAlpha;
+    return grabbed == null || grabbed == part ? 1 : _otherAlpha;
   }
+
+  _paintGuide(canvas, layout, grabbed, zoom);
+  for (final ring in layout.rings) {
+    final part = GizmoPart.spinOf(ring.axis);
+    _paintRing(canvas, ring, alphaOf(part, ring.usable), lit == part, zoom);
+  }
+  for (final square in layout.planes) {
+    final part = GizmoPart.planeOf(square.plane);
+    final alpha = alphaOf(part, square.usable);
+    _paintSquare(canvas, square, alpha, lit == part, zoom);
+  }
+  final arrows = [...layout.arrows]
+    ..sort((first, second) => second.depth.compareTo(first.depth));
+  for (final arrow in arrows) {
+    final part = GizmoPart.moveOf(arrow.axis);
+    final alpha = alphaOf(part, arrow.usable);
+    _paintArrow(canvas, layout.origin, arrow, alpha, lit == part, zoom);
+  }
+  paintLiveReadout(canvas, state, layout.origin);
 }
 
-Color _colorOf(WorldAxis axis) => switch (axis) {
-  WorldAxis.x => _xColor,
-  WorldAxis.y => _yColor,
-  WorldAxis.z => _zColor,
-};
+GizmoPart? _grabbed(GestureState gesture) {
+  final handle = gesture.handle;
+  return switch (gesture.mode) {
+    GestureMode.moveX => GizmoPart.moveX,
+    GestureMode.moveY => GizmoPart.moveY,
+    GestureMode.moveZ => GizmoPart.moveZ,
+    GestureMode.plane when handle >= 0 => GizmoPart.planeOf(
+      WorldPlane.values[handle],
+    ),
+    GestureMode.spin when handle >= 0 => GizmoPart.spinOf(
+      WorldAxis.values[handle],
+    ),
+    _ => null,
+  };
+}
+
+// A long thin line along the axis being dragged, as CAD tools show.
+void _paintGuide(
+  Canvas canvas,
+  GizmoLayout layout,
+  GizmoPart? grabbed,
+  double zoom,
+) {
+  final isMove =
+      grabbed == GizmoPart.moveX ||
+      grabbed == GizmoPart.moveY ||
+      grabbed == GizmoPart.moveZ;
+  final axis = grabbed?.axis;
+  if (!isMove || axis == null) return;
+  final arrow = layout.arrows.firstWhere((item) => item.axis == axis);
+  final direction = arrow.tip - layout.origin;
+  if (direction.distance < 1e-6) return;
+  final reach = direction / direction.distance * (_guidePixels / zoom);
+  canvas.drawLine(
+    layout.origin - reach,
+    layout.origin + reach,
+    strokePaint(axisColor(axis).withValues(alpha: 0.5), 1 / zoom),
+  );
+}
+
+void _paintRing(
+  Canvas canvas,
+  GizmoRing ring,
+  double alpha,
+  bool lit,
+  double zoom,
+) {
+  final color = axisColor(ring.axis);
+  final front = Path();
+  final back = Path();
+  final count = ring.points.length;
+  for (var index = 0; index < count; index++) {
+    final next = (index + 1) % count;
+    final target = ring.facing[index] && ring.facing[next] ? front : back;
+    target
+      ..moveTo(ring.points[index].dx, ring.points[index].dy)
+      ..lineTo(ring.points[next].dx, ring.points[next].dy);
+  }
+  final width = (lit ? 3 : 1.5) / zoom;
+  final dim = color.withValues(alpha: alpha * _backAlpha);
+  canvas.drawPath(back, strokePaint(dim, width));
+  canvas.drawPath(front, strokePaint(color.withValues(alpha: alpha), width));
+}
+
+void _paintSquare(
+  Canvas canvas,
+  GizmoPlane square,
+  double alpha,
+  bool lit,
+  double zoom,
+) {
+  final color = axisColor(square.plane.normal);
+  final outline = Path()..addPolygon(square.corners, true);
+  canvas.drawPath(
+    outline,
+    Paint()..color = color.withValues(alpha: alpha * (lit ? 0.6 : 0.28)),
+  );
+  final edge = color.withValues(alpha: alpha);
+  canvas.drawPath(outline, strokePaint(edge, 1 / zoom));
+}
+
+void _paintArrow(
+  Canvas canvas,
+  Offset origin,
+  GizmoArrow arrow,
+  double alpha,
+  bool lit,
+  double zoom,
+) {
+  final direction = arrow.tip - origin;
+  if (direction.distance < 1e-6) return;
+  final color = axisColor(arrow.axis).withValues(alpha: alpha);
+  final unit = direction / direction.distance;
+  final side = Offset(-unit.dy, unit.dx);
+  final head = _arrowHeadPixels / zoom;
+  final base = arrow.tip - unit * head;
+  canvas.drawLine(origin, base, strokePaint(color, (lit ? 3.5 : 2) / zoom));
+  canvas.drawPath(
+    Path()
+      ..moveTo(arrow.tip.dx, arrow.tip.dy)
+      ..lineTo(base.dx + side.dx * head * 0.4, base.dy + side.dy * head * 0.4)
+      ..lineTo(base.dx - side.dx * head * 0.4, base.dy - side.dy * head * 0.4)
+      ..close(),
+    Paint()..color = color,
+  );
+  _paintLetter(canvas, arrow, unit, color, zoom);
+}
 
 void _paintLetter(
   Canvas canvas,
-  AxisHandle handle,
+  GizmoArrow arrow,
   Offset unit,
   Color color,
   double zoom,
 ) {
   final letter = TextPainter(
     text: TextSpan(
-      text: handle.axis.name.toUpperCase(),
+      text: arrow.axis.name.toUpperCase(),
       style: TextStyle(color: color, fontSize: 11 / zoom),
     ),
     textDirection: TextDirection.ltr,
   )..layout();
-  final spot = handle.tip + unit * (6 / zoom);
-  letter.paint(
-    canvas,
-    spot - Offset(letter.width / 2, letter.height / 2),
-  );
+  final spot = arrow.tip + unit * (9 / zoom);
+  letter.paint(canvas, spot - Offset(letter.width / 2, letter.height / 2));
 }

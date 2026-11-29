@@ -29,7 +29,8 @@ Offset _closest(Offset p, Offset a, Offset b) {
   return a + ab * t;
 }
 
-double _segmentDistance(Offset p, Offset a, Offset b) =>
+/// How far [p] is from the segment between [a] and [b].
+double segmentDistance(Offset p, Offset a, Offset b) =>
     (p - _closest(p, a, b)).distance;
 
 /// Geometry for a [Shape]: its outline, hit-testing and edge lookup.
@@ -72,7 +73,7 @@ extension ShapeGeometry on Shape {
   bool _nearPolyline(Offset p, double reach, {required bool closed}) {
     final n = points.length;
     for (var i = 0; i < (closed ? n : n - 1); i++) {
-      if (_segmentDistance(p, points[i], points[(i + 1) % n]) <= reach) {
+      if (segmentDistance(p, points[i], points[(i + 1) % n]) <= reach) {
         return true;
       }
     }
