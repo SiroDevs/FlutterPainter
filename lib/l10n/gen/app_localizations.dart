@@ -16,6 +16,9 @@ import 'app_localizations_gn.dart';
 import 'app_localizations_ha.dart';
 import 'app_localizations_hi.dart';
 import 'app_localizations_id.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
 import 'app_localizations_ms.dart';
 import 'app_localizations_nl.dart';
 import 'app_localizations_pt.dart';
@@ -23,6 +26,7 @@ import 'app_localizations_ru.dart';
 import 'app_localizations_sw.dart';
 import 'app_localizations_tr.dart';
 import 'app_localizations_ur.dart';
+import 'app_localizations_vi.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -122,6 +126,9 @@ abstract class AppLocalizations {
     Locale('ha'),
     Locale('hi'),
     Locale('id'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
     Locale('ms'),
     Locale('nl'),
     Locale('pt'),
@@ -129,6 +136,7 @@ abstract class AppLocalizations {
     Locale('sw'),
     Locale('tr'),
     Locale('ur'),
+    Locale('vi'),
     Locale('zh'),
   ];
 
@@ -815,6 +823,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose the language used by the app.'**
   String get settingsLanguageHelp;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get languageSystem;
 
   /// No description provided for @languageEnglish.
   ///
@@ -2795,6 +2809,9 @@ class _AppLocalizationsDelegate
     'ha',
     'hi',
     'id',
+    'it',
+    'ja',
+    'ko',
     'ms',
     'nl',
     'pt',
@@ -2802,6 +2819,7 @@ class _AppLocalizationsDelegate
     'sw',
     'tr',
     'ur',
+    'vi',
     'zh',
   ].contains(locale.languageCode);
 
@@ -2834,6 +2852,12 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsHi();
     case 'id':
       return AppLocalizationsId();
+    case 'it':
+      return AppLocalizationsIt();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
     case 'ms':
       return AppLocalizationsMs();
     case 'nl':
@@ -2848,6 +2872,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsTr();
     case 'ur':
       return AppLocalizationsUr();
+    case 'vi':
+      return AppLocalizationsVi();
     case 'zh':
       return AppLocalizationsZh();
   }

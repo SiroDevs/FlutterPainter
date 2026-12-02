@@ -383,6 +383,9 @@ class AppLocalizationsSw extends AppLocalizations {
   String get settingsLanguageHelp => 'Chagua lugha itakayotumiwa na programu.';
 
   @override
+  String get languageSystem => 'System default';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

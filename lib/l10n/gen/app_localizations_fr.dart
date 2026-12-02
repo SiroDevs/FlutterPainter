@@ -386,6 +386,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsLanguageHelp => 'Choisissez la langue de l’application.';
 
   @override
+  String get languageSystem => 'System default';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

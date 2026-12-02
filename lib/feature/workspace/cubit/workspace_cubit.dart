@@ -135,7 +135,10 @@ class WorkspaceCubit extends Cubit<WorkspaceState> {
 
   String _nextUntitled() {
     _untitled++;
-    final l10n = appLocalizationsFor(_prefs.getAppSettings().languageCode);
+    final settings = _prefs.getAppSettings();
+    final l10n = appLocalizationsFor(
+      settings.usesSystemLanguage ? null : settings.languageCode,
+    );
     return _untitled == 1
         ? l10n.untitledProject
         : l10n.untitledProjectNumbered(_untitled);

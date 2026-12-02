@@ -12,6 +12,7 @@ import 'common/constants/app_constants.dart';
 import 'core/di/injectable.dart';
 import 'core/theme/bloc/theme_bloc.dart';
 import 'core/theme/theme_data.dart';
+import 'domain/models/editor/app_settings.dart';
 import 'domain/repos/prefs_repo.dart';
 import 'feature/settings/cubit/settings_cubit.dart';
 import 'feature/update/services/update_service.dart';
@@ -69,11 +70,7 @@ class AppViewState extends State<AppView> {
             settings: getIt<SettingsCubit>(),
             child: child ?? const SizedBox.shrink(),
           ),
-          locale: Locale(
-            context.select<SettingsCubit, String>(
-              (settings) => settings.state.languageCode,
-            ),
-          ),
+          locale: _selectedLocale(context),
           themeMode: themeMode,
           theme: AppTheme.lightTheme(),
           darkTheme: AppTheme.darkTheme(),
@@ -88,5 +85,14 @@ class AppViewState extends State<AppView> {
         ),
       ),
     );
+  }
+
+  Locale? _selectedLocale(BuildContext context) {
+    final languageCode = context.select<SettingsCubit, String>(
+      (settings) => settings.state.languageCode,
+    );
+    return languageCode == AppSettings.systemLanguageCode
+        ? null
+        : Locale(languageCode);
   }
 }

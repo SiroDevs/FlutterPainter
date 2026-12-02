@@ -142,6 +142,7 @@
   "settingsAbout": "About",
   "settingsLanguage": "Language",
   "settingsLanguageHelp": "Choose the language used by the app.",
+  "languageSystem": "System default",
   "languageEnglish": "English",
   "languageFrench": "Français",
   "languageSwahili": "Kiswahili",

@@ -20,6 +20,9 @@ class SupportedLanguage {
     SupportedLanguage(Locale('ha'), 'Hausa'),
     SupportedLanguage(Locale('hi'), 'हिन्दी'),
     SupportedLanguage(Locale('id'), 'Bahasa Indonesia'),
+    SupportedLanguage(Locale('it'), 'Italiano'),
+    SupportedLanguage(Locale('ja'), '日本語'),
+    SupportedLanguage(Locale('ko'), '한국어'),
     SupportedLanguage(Locale('ms'), 'Bahasa Melayu'),
     SupportedLanguage(Locale('nl'), 'Nederlands'),
     SupportedLanguage(Locale('pt'), 'Português'),
@@ -27,6 +30,7 @@ class SupportedLanguage {
     SupportedLanguage(Locale('sw'), 'Kiswahili'),
     SupportedLanguage(Locale('tr'), 'Türkçe'),
     SupportedLanguage(Locale('ur'), 'اردو'),
+    SupportedLanguage(Locale('vi'), 'Tiếng Việt'),
     SupportedLanguage(Locale('zh'), '中文（简体）'),
   ];
 }
