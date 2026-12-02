@@ -10,13 +10,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/utils/color_preview.dart';
 import '../../../../domain/models/editor/app_settings.dart';
 import '../../../../domain/models/editor/tool.dart';
-import '../../../../domain/services/geometry/shape_geometry.dart';
 import '../../../quick_code/quick_code_request.dart';
 import '../../../settings/cubit/settings_cubit.dart';
 import '../../bloc/editor_bloc.dart';
-import '../../logic/drawing/operations/exports.dart';
 import 'canvas_context_menu.dart';
+import 'canvas_quick_code.dart';
 import 'drawing_painter.dart';
+import 'view_cube/live_view_overlay.dart';
 
 class CanvasView extends StatefulWidget {
   const CanvasView({
@@ -34,6 +34,7 @@ class CanvasView extends StatefulWidget {
 
 class _CanvasViewState extends State<CanvasView> {
   bool _panning = false;
+  bool _orbiting = false;
   bool _ignoreRelease = false;
   Size? _reportedSize;
   double _lastScale = 1;
@@ -46,11 +47,18 @@ class _CanvasViewState extends State<CanvasView> {
     return (local - v.pan) / v.zoom;
   }
 
-  MouseCursor _cursor(Tool tool) => switch (tool) {
-    Tool.select => SystemMouseCursors.basic,
-    Tool.reference => SystemMouseCursors.grab,
-    _ => SystemMouseCursors.precise,
-  };
+  MouseCursor _cursor(EditorState state) {
+    if (state.liveMode) {
+      return state.gizmoHover == null
+          ? SystemMouseCursors.basic
+          : SystemMouseCursors.grab;
+    }
+    return switch (state.tool) {
+      Tool.select => SystemMouseCursors.basic,
+      Tool.reference => SystemMouseCursors.grab,
+      _ => SystemMouseCursors.precise,
+    };
+  }
 
   /// Tells the bloc how big the canvas area is (it fits the drawing to it).
   void _reportSize(Size size) {
@@ -71,37 +79,42 @@ class _CanvasViewState extends State<CanvasView> {
       builder: (context, box) {
         _reportSize(box.biggest);
         return BlocBuilder<EditorBloc, EditorState>(
-          builder: (context, state) => MouseRegion(
-            cursor: _cursor(state.tool),
-            child: Listener(
-              behavior: HitTestBehavior.opaque,
-              onPointerDown: _down,
-              onPointerMove: _move,
-              onPointerUp: _up,
-              onPointerCancel: (_) {
-                _panning = false;
-                _ignoreRelease = false;
-              },
-              onPointerHover: (e) =>
-                  _bloc.add(PointerHovered(_design(e.localPosition))),
-              onPointerSignal: _signal,
-              onPointerPanZoomStart: (_) => _lastScale = 1,
-              onPointerPanZoomUpdate: _panZoom,
-              child: ClipRect(
-                child: _filtered(
-                  filter,
-                  CustomPaint(
-                    painter: DrawingPainter(state),
-                    size: Size.infinite,
-                  ),
-                ),
-              ),
-            ),
+          builder: (context, state) => Stack(
+            children: [
+              Positioned.fill(child: _surface(state, filter)),
+              const Positioned(top: 12, right: 12, child: LiveViewOverlay()),
+            ],
           ),
         );
       },
     );
   }
+
+  Widget _surface(EditorState state, ColorFilter? filter) => MouseRegion(
+    cursor: _cursor(state),
+    child: Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerDown: _down,
+      onPointerMove: _move,
+      onPointerUp: _up,
+      onPointerCancel: (_) {
+        _panning = false;
+        _orbiting = false;
+        _ignoreRelease = false;
+      },
+      onPointerHover: (e) =>
+          _bloc.add(PointerHovered(_design(e.localPosition))),
+      onPointerSignal: _signal,
+      onPointerPanZoomStart: (_) => _lastScale = 1,
+      onPointerPanZoomUpdate: _panZoom,
+      child: ClipRect(
+        child: _filtered(
+          filter,
+          CustomPaint(painter: DrawingPainter(state), size: Size.infinite),
+        ),
+      ),
+    ),
+  );
 
   Widget _filtered(ColorFilter? filter, Widget child) =>
       filter == null ? child : ColorFiltered(colorFilter: filter, child: child);
@@ -119,11 +132,19 @@ class _CanvasViewState extends State<CanvasView> {
         _ignoreRelease = true;
         return;
       }
-      _panning = true;
+      _orbiting =
+          (e.buttons & kMiddleMouseButton) != 0 &&
+          _bloc.state.liveMode &&
+          HardwareKeyboard.instance.isShiftPressed;
+      _panning = !_orbiting;
       return;
     }
     if ((e.buttons & kPrimaryButton) == 0) return;
-    if (_openSelectedShapeCode(e)) {
+    if (requestQuickCode(
+      state: _bloc.state,
+      point: _design(e.localPosition),
+      onRequested: widget.onQuickCodeRequested,
+    )) {
       _ignoreRelease = true;
       return;
     }
@@ -140,36 +161,11 @@ class _CanvasViewState extends State<CanvasView> {
     );
   }
 
-  bool _openSelectedShapeCode(PointerDownEvent event) {
-    final state = _bloc.state;
-    final indices = state.validSelectedIndices;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final modifiers =
-        HardwareKeyboard.instance.isShiftPressed ||
-        HardwareKeyboard.instance.isAltPressed ||
-        HardwareKeyboard.instance.isControlPressed ||
-        HardwareKeyboard.instance.isMetaPressed;
-    if (state.tool != Tool.select || modifiers || indices.length != 1 || state.previewAngle != null) {
-      return false;
-    }
-    if (now - state.gesture.lastClickMs >= 320) return false;
-    final shapeIndex = indices.single;
-    final shape = state.layer.shapes[shapeIndex];
-    if (!state.layer.visible ||
-        !shape.visible ||
-        !shape.hitTest(_design(event.localPosition), 5 / state.view.zoom)) {
-      return false;
-    }
-    widget.onQuickCodeRequested(
-      QuickCodeRequest.shape(
-        layerIndex: state.layerIndex,
-        shapeIndex: shapeIndex,
-      ),
-    );
-    return true;
-  }
-
   void _move(PointerMoveEvent e) {
+    if (_orbiting) {
+      _bloc.add(LiveCameraOrbited(e.delta));
+      return;
+    }
     if (_panning) {
       _bloc.add(ViewPanned(e.delta));
       return;
@@ -178,6 +174,7 @@ class _CanvasViewState extends State<CanvasView> {
       PointerMoved(
         _design(e.localPosition),
         shift: HardwareKeyboard.instance.isShiftPressed,
+        pixels: e.delta,
       ),
     );
   }
@@ -187,8 +184,9 @@ class _CanvasViewState extends State<CanvasView> {
       _ignoreRelease = false;
       return;
     }
-    if (!_panning) _bloc.add(const PointerReleased());
+    if (!_panning && !_orbiting) _bloc.add(const PointerReleased());
     _panning = false;
+    _orbiting = false;
   }
 
   void _panZoom(PointerPanZoomUpdateEvent e) {
@@ -201,7 +199,8 @@ class _CanvasViewState extends State<CanvasView> {
   void _signal(PointerSignalEvent e) {
     if (e is! PointerScrollEvent) return;
     final kb = HardwareKeyboard.instance;
-    if (kb.isControlPressed || kb.isMetaPressed) {
+    final liveZoom = _bloc.state.liveMode && !kb.isShiftPressed;
+    if (kb.isControlPressed || kb.isMetaPressed || liveZoom) {
       _bloc.add(
         ViewZoomed(e.scrollDelta.dy < 0 ? 1.12 : 1 / 1.12, e.localPosition),
       );

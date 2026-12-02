@@ -2,6 +2,7 @@
 import 'dart:math' as math;
 
 // Project imports:
+import '../../../models/model3d/part_pose.dart';
 import '../../../models/model3d/points.dart';
 
 /// A rotation of object space, stored as its three rows.
@@ -74,6 +75,24 @@ class Matrix3 {
 
   Point3 apply(Point3 vector) =>
       Point3(top.dot(vector), middle.dot(vector), bottom.dot(vector));
+
+  /// The yaw, pitch and roll that [Matrix3.pose] would build this turn from.
+  PartPose toPose() {
+    final pitch = math.asin((-middle.dz).clamp(-1.0, 1.0).toDouble());
+    if (math.cos(pitch).abs() < 1e-6) {
+      return PartPose(
+        yaw: _zeroed(math.atan2(-bottom.dx, top.dx)),
+        pitch: _zeroed(pitch),
+      );
+    }
+    return PartPose(
+      yaw: _zeroed(math.atan2(top.dz, bottom.dz)),
+      pitch: _zeroed(pitch),
+      roll: _zeroed(math.atan2(middle.dx, middle.dy)),
+    );
+  }
+
+  static double _zeroed(double radians) => radians.abs() < 1e-9 ? 0 : radians;
 
   /// The turn that undoes this one.
   Matrix3 get transposed => Matrix3(

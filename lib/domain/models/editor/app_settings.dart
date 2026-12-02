@@ -56,8 +56,10 @@ enum ColorFormat {
 /// Preferences other than the theme (which has its own bloc), remembered
 /// between launches.
 class AppSettings extends Equatable {
+  static const systemLanguageCode = 'system';
+
   const AppSettings({
-    this.languageCode = 'en',
+    this.languageCode = systemLanguageCode,
     this.interfaceMode = InterfaceMode.advanced,
     this.codeStyle = CodeStyle.refactored,
     this.colorPreview = ColorPreview.none,
@@ -81,6 +83,8 @@ class AppSettings extends Equatable {
   final bool groupMethodsPublic;
 
   final bool autoDownloadUpdates;
+
+  bool get usesSystemLanguage => languageCode == systemLanguageCode;
 
   AppSettings copyWith({
     String? languageCode,

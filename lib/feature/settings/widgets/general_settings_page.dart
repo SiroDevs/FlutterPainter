@@ -59,6 +59,10 @@ class GeneralSettingsPage extends StatelessWidget {
           isExpanded: true,
           value: settings.languageCode,
           items: [
+            DropdownMenuItem(
+              value: AppSettings.systemLanguageCode,
+              child: Text(context.l10n.languageSystem),
+            ),
             for (final language in SupportedLanguage.all)
               DropdownMenuItem(
                 value: language.locale.languageCode,

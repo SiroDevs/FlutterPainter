@@ -22,10 +22,15 @@ class PointerPressed extends EditorEvent {
 }
 
 class PointerMoved extends EditorEvent {
-  const PointerMoved(this.point, {this.shift = false});
+  const PointerMoved(
+    this.point, {
+    this.shift = false,
+    this.pixels = Offset.zero,
+  });
 
   final Offset point;
   final bool shift;
+  final Offset pixels;
 }
 
 class PointerReleased extends EditorEvent {

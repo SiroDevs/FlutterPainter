@@ -16,6 +16,9 @@ import 'app_localizations_gn.dart';
 import 'app_localizations_ha.dart';
 import 'app_localizations_hi.dart';
 import 'app_localizations_id.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
 import 'app_localizations_ms.dart';
 import 'app_localizations_nl.dart';
 import 'app_localizations_pt.dart';
@@ -23,6 +26,7 @@ import 'app_localizations_ru.dart';
 import 'app_localizations_sw.dart';
 import 'app_localizations_tr.dart';
 import 'app_localizations_ur.dart';
+import 'app_localizations_vi.dart';
 import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
@@ -122,6 +126,9 @@ abstract class AppLocalizations {
     Locale('ha'),
     Locale('hi'),
     Locale('id'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
     Locale('ms'),
     Locale('nl'),
     Locale('pt'),
@@ -129,6 +136,7 @@ abstract class AppLocalizations {
     Locale('sw'),
     Locale('tr'),
     Locale('ur'),
+    Locale('vi'),
     Locale('zh'),
   ];
 
@@ -815,6 +823,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose the language used by the app.'**
   String get settingsLanguageHelp;
+
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get languageSystem;
 
   /// No description provided for @languageEnglish.
   ///
@@ -2562,6 +2576,36 @@ abstract class AppLocalizations {
   /// **'Front'**
   String get model3dViewFront;
 
+  /// No description provided for @model3dViewBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get model3dViewBack;
+
+  /// No description provided for @model3dViewTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get model3dViewTop;
+
+  /// No description provided for @model3dViewBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom'**
+  String get model3dViewBottom;
+
+  /// No description provided for @model3dIsometric.
+  ///
+  /// In en, this message translates to:
+  /// **'Isometric view (Home)'**
+  String get model3dIsometric;
+
+  /// No description provided for @model3dFrame.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame selection (F)'**
+  String get model3dFrame;
+
   /// No description provided for @model3dFold.
   ///
   /// In en, this message translates to:
@@ -2609,6 +2653,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Drag empty space to turn the view. Drag a shape to slide it across the drawing, or hold Alt to tilt it. Drag an arrow to move it along X, Y or Z.'**
   String get model3dLiveNote;
+
+  /// No description provided for @model3dLiveNavNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag empty space to orbit around the selection. The wheel zooms, the middle mouse button pans and Shift with it orbits. Click the cube for a standard view, or use numpad 1, 3 and 7 (Ctrl for the opposite side). Squares on the gizmo move across a plane and rings turn the shape.'**
+  String get model3dLiveNavNote;
 
   /// No description provided for @model3dLiveSave.
   ///
@@ -2759,6 +2809,9 @@ class _AppLocalizationsDelegate
     'ha',
     'hi',
     'id',
+    'it',
+    'ja',
+    'ko',
     'ms',
     'nl',
     'pt',
@@ -2766,6 +2819,7 @@ class _AppLocalizationsDelegate
     'sw',
     'tr',
     'ur',
+    'vi',
     'zh',
   ].contains(locale.languageCode);
 
@@ -2798,6 +2852,12 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsHi();
     case 'id':
       return AppLocalizationsId();
+    case 'it':
+      return AppLocalizationsIt();
+    case 'ja':
+      return AppLocalizationsJa();
+    case 'ko':
+      return AppLocalizationsKo();
     case 'ms':
       return AppLocalizationsMs();
     case 'nl':
@@ -2812,6 +2872,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
       return AppLocalizationsTr();
     case 'ur':
       return AppLocalizationsUr();
+    case 'vi':
+      return AppLocalizationsVi();
     case 'zh':
       return AppLocalizationsZh();
   }

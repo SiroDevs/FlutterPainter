@@ -26,6 +26,7 @@ class EditorState extends Equatable {
     this.ghostLayer,
     this.workPart,
     this.camera,
+    this.gizmoHover,
   });
 
   factory EditorState.fromSeed(EditorSeed seed) => EditorState(
@@ -89,6 +90,7 @@ class EditorState extends Equatable {
 
   /// The live 3D camera, or null when it is off. Not part of the document.
   final ViewAngle? camera;
+  final GizmoPart? gizmoHover;
 
   /// Whether the live 3D camera drives the canvas and the pointer.
   bool get liveMode => camera != null && previewAngle != null;
@@ -118,6 +120,7 @@ class EditorState extends Equatable {
     Object? ghostLayer = unset,
     Object? workPart = unset,
     Object? camera = unset,
+    Object? gizmoHover = unset,
   }) {
     final nextSelected = keep<int>(selected, this.selected);
     final nextSelectedIndices =
@@ -150,6 +153,7 @@ class EditorState extends Equatable {
       ghostLayer: keep<int>(ghostLayer, this.ghostLayer),
       workPart: keep<String>(workPart, this.workPart),
       camera: keep<ViewAngle>(camera, this.camera),
+      gizmoHover: keep<GizmoPart>(gizmoHover, this.gizmoHover),
     );
   }
 
@@ -177,5 +181,6 @@ class EditorState extends Equatable {
     ghostLayer,
     workPart,
     camera,
+    gizmoHover,
   ];
 }

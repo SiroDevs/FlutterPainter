@@ -15,7 +15,9 @@ import '../../bloc/editor_bloc.dart';
 import '../../logic/drawing/operations/exports.dart';
 import '../../logic/interaction/selection/exports.dart';
 import '../../models/gesture_state.dart';
+import 'grid_painter.dart';
 import 'live_gizmo_painter.dart';
+import 'live_scene_painter.dart';
 import 'preview_shapes.dart';
 import 'shape_painter.dart';
 
@@ -37,8 +39,16 @@ class DrawingPainter extends CustomPainter {
     final d = state.drawing;
     final box = Rect.fromLTWH(0, 0, d.width, d.height);
     final bg = kCanvasBackgrounds[v.background % kCanvasBackgrounds.length];
-    canvas.drawRect(box, Paint()..color = Color(bg));
-    if (v.grid) _grid(canvas, box);
+    final live = state.liveMode;
+    canvas.drawRect(
+      live ? _visibleArea(size) : box,
+      Paint()..color = Color(bg),
+    );
+    if (live) {
+      paintLiveScene(canvas, state);
+    } else if (v.grid) {
+      paintFlatGrid(canvas, box, v.zoom);
+    }
 
     final paint = Paint()..isAntiAlias = true;
     for (var index = 0; index < d.layers.length; index++) {
@@ -57,13 +67,15 @@ class DrawingPainter extends CustomPainter {
     }
     _draft(canvas, paint);
 
-    canvas.drawRect(
-      box,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1 / v.zoom
-        ..color = ThemeColors.canvasEdge,
-    );
+    if (!live) {
+      canvas.drawRect(
+        box,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1 / v.zoom
+          ..color = ThemeColors.canvasEdge,
+      );
+    }
     if (state.previewAngle == null) {
       _selection(canvas);
       _imageSelection(canvas);
@@ -74,6 +86,14 @@ class DrawingPainter extends CustomPainter {
     }
     canvas.restore();
   }
+
+  // In the live 3D view the backdrop fills the window, like a CAD viewport.
+  Rect _visibleArea(Size size) => Rect.fromLTWH(
+    -state.view.pan.dx / state.view.zoom,
+    -state.view.pan.dy / state.view.zoom,
+    size.width / state.view.zoom,
+    size.height / state.view.zoom,
+  );
 
   /// A layer's picture sits under that layer's shapes. It may extend past the
   /// canvas box, so a large photo can be traced a piece at a time.
@@ -92,31 +112,6 @@ class DrawingPainter extends CustomPainter {
         ..color = Color.fromARGB((r.opacity * 255).round(), 255, 255, 255),
     );
     canvas.restore();
-  }
-
-  void _grid(Canvas canvas, Rect box) {
-    final fine = state.view.zoom >= 10;
-    final line = Paint()..strokeWidth = 1 / state.view.zoom;
-    for (var x = 0; x <= box.width; x++) {
-      final major = x % 10 == 0;
-      if (!major && !fine) continue;
-      line.color = major ? const Color(0x44808080) : const Color(0x1A808080);
-      canvas.drawLine(
-        Offset(x.toDouble(), 0),
-        Offset(x.toDouble(), box.height),
-        line,
-      );
-    }
-    for (var y = 0; y <= box.height; y++) {
-      final major = y % 10 == 0;
-      if (!major && !fine) continue;
-      line.color = major ? const Color(0x44808080) : const Color(0x1A808080);
-      canvas.drawLine(
-        Offset(0, y.toDouble()),
-        Offset(box.width, y.toDouble()),
-        line,
-      );
-    }
   }
 
   void _draft(Canvas canvas, Paint paint) {

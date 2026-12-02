@@ -24,6 +24,7 @@ enum GestureMode {
   moveX,
   moveY,
   moveZ,
+  spin,
 }
 
 /// The state of a pointer gesture in progress. It lives in the bloc state (not
@@ -41,6 +42,7 @@ class GestureState extends Equatable {
     this.startIndices = const <int>[],
     this.selectionAtStart = const <int>[],
     this.additiveSelection = false,
+    this.amounts = const <double>[],
   });
 
   final GestureMode mode;
@@ -71,6 +73,8 @@ class GestureState extends Equatable {
   final List<int> selectionAtStart;
   final bool additiveSelection;
 
+  final List<double> amounts;
+
   GestureState copyWith({
     GestureMode? mode,
     Offset? origin,
@@ -83,6 +87,7 @@ class GestureState extends Equatable {
     List<int>? startIndices,
     List<int>? selectionAtStart,
     bool? additiveSelection,
+    List<double>? amounts,
   }) => GestureState(
     mode: mode ?? this.mode,
     origin: origin ?? this.origin,
@@ -95,6 +100,7 @@ class GestureState extends Equatable {
     startIndices: startIndices ?? this.startIndices,
     selectionAtStart: selectionAtStart ?? this.selectionAtStart,
     additiveSelection: additiveSelection ?? this.additiveSelection,
+    amounts: amounts ?? this.amounts,
   );
 
   @override
@@ -110,5 +116,6 @@ class GestureState extends Equatable {
     startIndices,
     selectionAtStart,
     additiveSelection,
+    amounts,
   ];
 }

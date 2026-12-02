@@ -379,6 +379,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLanguageHelp => 'Choose the language used by the app.';
 
   @override
+  String get languageSystem => 'System default';
+
+  @override
   String get languageEnglish => 'English';
 
   @override
@@ -1376,6 +1379,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get model3dViewFront => 'Front';
 
   @override
+  String get model3dViewBack => 'Back';
+
+  @override
+  String get model3dViewTop => 'Top';
+
+  @override
+  String get model3dViewBottom => 'Bottom';
+
+  @override
+  String get model3dIsometric => 'Isometric view (Home)';
+
+  @override
+  String get model3dFrame => 'Frame selection (F)';
+
+  @override
   String get model3dFold => 'Fold';
 
   @override
@@ -1400,6 +1418,10 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get model3dLiveNote =>
       'Drag empty space to turn the view. Drag a shape to slide it across the drawing, or hold Alt to tilt it. Drag an arrow to move it along X, Y or Z.';
+
+  @override
+  String get model3dLiveNavNote =>
+      'Drag empty space to orbit around the selection. The wheel zooms, the middle mouse button pans and Shift with it orbits. Click the cube for a standard view, or use numpad 1, 3 and 7 (Ctrl for the opposite side). Squares on the gizmo move across a plane and rings turn the shape.';
 
   @override
   String get model3dLiveSave => 'Save angle as view';

@@ -155,6 +155,7 @@ extension EditorStateOps on EditorState {
       startIndices: const <int>[],
       selectionAtStart: const <int>[],
       additiveSelection: false,
+      amounts: const <double>[],
     ),
   );
 
